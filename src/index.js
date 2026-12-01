@@ -1,16 +1,15 @@
 import './styles.css';
-import { createProject, addTodo } from './todo';
+import { createProject, addTodo, loadProject } from './todo';
 import { renderProject } from './dom';
 
-const project = createProject('To Do Project');
+let project = loadProject();
+if (project === null) {
+  project = createProject('To Do Project');
+}
 
-addTodo(project, {
-  title: 'Buy milk',
-  description: 'Full fat',
-  dueDate: '2026-12-05',
-  priority: 'high',
-  notes: 'Check the fridge first',
-  checklist: [{ text: 'Go to shop', done: false }],
-});
+function handleAddTodo(todoData) {
+  addTodo(project, todoData);
+  renderProject(project, handleAddTodo);
+}
 
-renderProject(project);
+renderProject(project, handleAddTodo);

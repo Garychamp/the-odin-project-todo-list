@@ -28,5 +28,24 @@ export function createTodo({
 export function addTodo(project, todoData) {
   const todo = createTodo(todoData);
   project.todos.push(todo);
+  saveProject(project);
   return todo;
+}
+
+const STORAGE_KEY = 'todoProjects';
+
+export function saveProject(project) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(project));
+}
+
+export function loadProject() {
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if (saved === null) return null;
+
+  const data = JSON.parse(saved);
+  const project = createProject(data.name);
+  data.todos.forEach((todoData) => {
+    project.todos.push(createTodo(todoData));
+  });
+  return project;
 }
