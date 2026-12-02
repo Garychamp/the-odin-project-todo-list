@@ -1,4 +1,4 @@
-export function renderProject(project, onAddTodo) {
+export function renderProject(project, onAddTodo, onDeleteTodo) {
   const app = document.querySelector('#app');
   app.textContent = '';
 
@@ -6,9 +6,15 @@ export function renderProject(project, onAddTodo) {
   heading.textContent = project.name;
   app.appendChild(heading);
 
-  project.todos.forEach((todo) => {
+  project.todos.forEach((todo, index) => {
     const item = document.createElement('p');
-    item.textContent = `${todo.title} (due ${todo.dueDate}, ${todo.priority})`;
+    item.textContent = `${todo.title} (due ${todo.dueDate}, ${todo.priority}) `;
+
+    const deleteButton = document.createElement('button');
+    deleteButton.textContent = 'Delete';
+    deleteButton.addEventListener('click', () => onDeleteTodo(index));
+
+    item.appendChild(deleteButton);
     app.appendChild(item);
   });
 

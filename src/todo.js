@@ -49,3 +49,8 @@ export function loadProject() {
   });
   return project;
 }
+
+export function deleteTodo(project, index) {
+  project.todos.splice(index, 1);
+  saveProject(project);
+}
