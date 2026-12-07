@@ -1,4 +1,4 @@
-const STORAGE_KEY = 'todoProjects';
+const STORAGE_KEY = "todoProjectsV2";
 
 let projects = [];
 
@@ -8,10 +8,10 @@ function save() {
 
 export function createTodo({
   title,
-  description = '',
-  dueDate = '',
-  priority = 'low',
-  notes = '',
+  description = "",
+  dueDate = "",
+  priority = "low",
+  notes = "",
   checklist = [],
   done = false,
 }) {
@@ -32,7 +32,7 @@ export function createTodo({
 export function loadProjects() {
   const saved = localStorage.getItem(STORAGE_KEY);
   if (saved === null) {
-    projects = [{ name: 'To Do Project', todos: [] }];
+    projects = [{ name: "To Do Project", todos: [] }];
     save();
   } else {
     projects = JSON.parse(saved).map((project) => ({
@@ -66,5 +66,16 @@ export function updateTodo(projectIndex, todoIndex, changes) {
 export function moveTodo(fromIndex, todoIndex, toIndex) {
   const [todo] = projects[fromIndex].todos.splice(todoIndex, 1);
   projects[toIndex].todos.push(todo);
+  save();
+}
+
+export function toggleTodo(projectIndex, todoIndex) {
+  projects[projectIndex].todos[todoIndex].toggle();
+  save();
+}
+
+export function toggleChecklistItem(projectIndex, todoIndex, itemIndex) {
+  const item = projects[projectIndex].todos[todoIndex].checklist[itemIndex];
+  item.done = !item.done;
   save();
 }

@@ -6,6 +6,8 @@ import {
   deleteTodo,
   updateTodo,
   moveTodo,
+  toggleTodo,
+  toggleChecklistItem,
 } from './todo';
 import { renderProject } from './dom';
 
@@ -19,6 +21,8 @@ function render() {
     onAddProject: handleAddProject,
     onAddTodo: handleAddTodo,
     onDeleteTodo: handleDeleteTodo,
+    onToggleTodo: handleToggleTodo,
+    onToggleChecklist: handleToggleChecklist,
     onStartEdit: handleStartEdit,
     onSaveEdit: handleSaveEdit,
     onCancelEdit: handleCancelEdit,
@@ -50,6 +54,16 @@ function handleDeleteTodo(index) {
   render();
 }
 
+function handleToggleTodo(index) {
+  toggleTodo(currentIndex, index);
+  render();
+}
+
+function handleToggleChecklist(todoIndex, itemIndex) {
+  toggleChecklistItem(currentIndex, todoIndex, itemIndex);
+  render();
+}
+
 function handleStartEdit(index) {
   editingIndex = index;
   render();
@@ -57,6 +71,13 @@ function handleStartEdit(index) {
 
 function handleSaveEdit(todoIndex, data) {
   const { projectIndex: targetIndex, ...changes } = data;
+  const existing = projects[currentIndex].todos[todoIndex];
+
+  changes.checklist = changes.checklist.map((item) => {
+    const previous = existing.checklist.find((old) => old.text === item.text);
+    return previous ? { text: item.text, done: previous.done } : item;
+  });
+
   updateTodo(currentIndex, todoIndex, changes);
 
   if (targetIndex !== currentIndex) {
