@@ -54,3 +54,9 @@ export function deleteTodo(project, index) {
   project.todos.splice(index, 1);
   saveProject(project);
 }
+
+export function updateTodo(project, index, changes) {
+  Object.assign(project.todos[index], changes);
+  saveProject(project);
+}
+

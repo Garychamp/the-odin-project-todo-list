@@ -1,4 +1,80 @@
-export function renderProject(project, onAddTodo, onDeleteTodo) {
+function createInput(type, placeholder, value = '') {
+  const input = document.createElement('input');
+  input.type = type;
+  input.placeholder = placeholder;
+  input.value = value;
+  return input;
+}
+
+function parseChecklist(text) {
+  return text
+    .split(',')
+    .map((item) => item.trim())
+    .filter((item) => item !== '')
+    .map((item) => ({ text: item, done: false }));
+}
+
+function buildTodoForm(initial, submitLabel, onSubmit, onCancel) {
+  const form = document.createElement('form');
+
+  const titleInput = createInput('text', 'Title', initial.title || '');
+  const descriptionInput = createInput('text', 'Description', initial.description || '');
+  const dueDateInput = createInput('date', '', initial.dueDate || '');
+
+  const prioritySelect = document.createElement('select');
+  ['low', 'medium', 'high'].forEach((level) => {
+    const option = document.createElement('option');
+    option.value = level;
+    option.textContent = level;
+    option.selected = level === (initial.priority || 'low');
+    prioritySelect.appendChild(option);
+  });
+
+  const notesInput = createInput('text', 'Notes', initial.notes || '');
+  const checklistText = (initial.checklist || []).map((item) => item.text).join(', ');
+  const checklistInput = createInput('text', 'Checklist items, separated by commas', checklistText);
+
+  const submitButton = document.createElement('button');
+  submitButton.type = 'submit';
+  submitButton.textContent = submitLabel;
+
+  form.append(
+    titleInput,
+    descriptionInput,
+    dueDateInput,
+    prioritySelect,
+    notesInput,
+    checklistInput,
+    submitButton,
+  );
+
+  if (onCancel) {
+    const cancelButton = document.createElement('button');
+    cancelButton.type = 'button';
+    cancelButton.textContent = 'Cancel';
+    cancelButton.addEventListener('click', onCancel);
+    form.appendChild(cancelButton);
+  }
+
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const title = titleInput.value.trim();
+    if (title === '') return;
+
+    onSubmit({
+      title,
+      description: descriptionInput.value.trim(),
+      dueDate: dueDateInput.value,
+      priority: prioritySelect.value,
+      notes: notesInput.value.trim(),
+      checklist: parseChecklist(checklistInput.value),
+    });
+  });
+
+  return form;
+}
+
+export function renderProject(project, editingIndex, handlers) {
   const app = document.querySelector('#app');
   app.textContent = '';
 
@@ -7,15 +83,32 @@ export function renderProject(project, onAddTodo, onDeleteTodo) {
   app.appendChild(heading);
 
   project.todos.forEach((todo, index) => {
+    if (index === editingIndex) {
+      app.appendChild(
+        buildTodoForm(
+          todo,
+          'Save',
+          (data) => handlers.onSaveEdit(index, data),
+          handlers.onCancelEdit,
+        ),
+      );
+      return;
+    }
+
     const details = document.createElement('details');
 
     const summary = document.createElement('summary');
     summary.textContent = `${todo.title} (due ${todo.dueDate}, ${todo.priority}) `;
 
+    const editButton = document.createElement('button');
+    editButton.textContent = 'Edit';
+    editButton.addEventListener('click', () => handlers.onStartEdit(index));
+
     const deleteButton = document.createElement('button');
     deleteButton.textContent = 'Delete';
-    deleteButton.addEventListener('click', () => onDeleteTodo(index));
-    summary.appendChild(deleteButton);
+    deleteButton.addEventListener('click', () => handlers.onDeleteTodo(index));
+
+    summary.append(editButton, deleteButton);
 
     const description = document.createElement('p');
     description.textContent = `Description: ${todo.description}`;
@@ -34,69 +127,5 @@ export function renderProject(project, onAddTodo, onDeleteTodo) {
     app.appendChild(details);
   });
 
-  const form = document.createElement('form');
-
-  const titleInput = document.createElement('input');
-  titleInput.type = 'text';
-  titleInput.placeholder = 'Title';
-
-  const descriptionInput = document.createElement('input');
-  descriptionInput.type = 'text';
-  descriptionInput.placeholder = 'Description';
-
-  const dueDateInput = document.createElement('input');
-  dueDateInput.type = 'date';
-
-  const prioritySelect = document.createElement('select');
-  ['low', 'medium', 'high'].forEach((level) => {
-    const option = document.createElement('option');
-    option.value = level;
-    option.textContent = level;
-    prioritySelect.appendChild(option);
-  });
-
-  const notesInput = document.createElement('input');
-  notesInput.type = 'text';
-  notesInput.placeholder = 'Notes';
-
-  const checklistInput = document.createElement('input');
-  checklistInput.type = 'text';
-  checklistInput.placeholder = 'Checklist items, separated by commas';
-
-  const button = document.createElement('button');
-  button.type = 'submit';
-  button.textContent = 'Add';
-
-  form.append(
-    titleInput,
-    descriptionInput,
-    dueDateInput,
-    prioritySelect,
-    notesInput,
-    checklistInput,
-    button,
-  );
-
-  form.addEventListener('submit', (event) => {
-    event.preventDefault();
-    const title = titleInput.value.trim();
-    if (title === '') return;
-
-    const checklist = checklistInput.value
-      .split(',')
-      .map((text) => text.trim())
-      .filter((text) => text !== '')
-      .map((text) => ({ text, done: false }));
-
-    onAddTodo({
-      title,
-      description: descriptionInput.value.trim(),
-      dueDate: dueDateInput.value,
-      priority: prioritySelect.value,
-      notes: notesInput.value.trim(),
-      checklist,
-    });
-  });
-
-  app.appendChild(form);
+  app.appendChild(buildTodoForm({}, 'Add', handlers.onAddTodo));
 }
