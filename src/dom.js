@@ -14,8 +14,24 @@ function parseChecklist(text) {
     .map((item) => ({ text: item, done: false }));
 }
 
-function buildTodoForm(initial, submitLabel, onSubmit, onCancel) {
+function buildTodoForm({
+  initial,
+  projectNames,
+  projectIndex,
+  submitLabel,
+  onSubmit,
+  onCancel,
+}) {
   const form = document.createElement('form');
+
+  const projectSelect = document.createElement('select');
+  projectNames.forEach((name, i) => {
+    const option = document.createElement('option');
+    option.value = i;
+    option.textContent = name;
+    option.selected = i === projectIndex;
+    projectSelect.appendChild(option);
+  });
 
   const titleInput = createInput('text', 'Title', initial.title || '');
   const descriptionInput = createInput('text', 'Description', initial.description || '');
@@ -39,6 +55,7 @@ function buildTodoForm(initial, submitLabel, onSubmit, onCancel) {
   submitButton.textContent = submitLabel;
 
   form.append(
+    projectSelect,
     titleInput,
     descriptionInput,
     dueDateInput,
@@ -62,6 +79,7 @@ function buildTodoForm(initial, submitLabel, onSubmit, onCancel) {
     if (title === '') return;
 
     onSubmit({
+      projectIndex: Number(projectSelect.value),
       title,
       description: descriptionInput.value.trim(),
       dueDate: dueDateInput.value,
@@ -74,9 +92,33 @@ function buildTodoForm(initial, submitLabel, onSubmit, onCancel) {
   return form;
 }
 
-export function renderProject(project, editingIndex, handlers) {
+export function renderProject(projects, currentIndex, editingIndex, handlers) {
   const app = document.querySelector('#app');
   app.textContent = '';
+
+  const projectNames = projects.map((p) => p.name);
+
+  const nav = document.createElement('div');
+  projects.forEach((p, i) => {
+    const button = document.createElement('button');
+    button.textContent = p.name;
+    button.disabled = i === currentIndex;
+    button.addEventListener('click', () => handlers.onSelectProject(i));
+    nav.appendChild(button);
+  });
+  app.appendChild(nav);
+
+  const newProjectInput = createInput('text', 'New project name');
+  const newProjectButton = document.createElement('button');
+  newProjectButton.textContent = 'Add project';
+  newProjectButton.addEventListener('click', () => {
+    const name = newProjectInput.value.trim();
+    if (name === '') return;
+    handlers.onAddProject(name);
+  });
+  app.append(newProjectInput, newProjectButton);
+
+  const project = projects[currentIndex];
 
   const heading = document.createElement('h1');
   heading.textContent = project.name;
@@ -85,12 +127,14 @@ export function renderProject(project, editingIndex, handlers) {
   project.todos.forEach((todo, index) => {
     if (index === editingIndex) {
       app.appendChild(
-        buildTodoForm(
-          todo,
-          'Save',
-          (data) => handlers.onSaveEdit(index, data),
-          handlers.onCancelEdit,
-        ),
+        buildTodoForm({
+          initial: todo,
+          projectNames,
+          projectIndex: currentIndex,
+          submitLabel: 'Save',
+          onSubmit: (data) => handlers.onSaveEdit(index, data),
+          onCancel: handlers.onCancelEdit,
+        }),
       );
       return;
     }
@@ -127,5 +171,13 @@ export function renderProject(project, editingIndex, handlers) {
     app.appendChild(details);
   });
 
-  app.appendChild(buildTodoForm({}, 'Add', handlers.onAddTodo));
+  app.appendChild(
+    buildTodoForm({
+      initial: {},
+      projectNames,
+      projectIndex: currentIndex,
+      submitLabel: 'Add',
+      onSubmit: handlers.onAddTodo,
+    }),
+  );
 }

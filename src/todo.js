@@ -1,5 +1,9 @@
-export function createProject(name) {
-  return { name, todos: [] };
+const STORAGE_KEY = 'todoProjects';
+
+let projects = [];
+
+function save() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(projects));
 }
 
 export function createTodo({
@@ -25,38 +29,42 @@ export function createTodo({
   };
 }
 
-export function addTodo(project, todoData) {
-  const todo = createTodo(todoData);
-  project.todos.push(todo);
-  saveProject(project);
-  return todo;
-}
-
-const STORAGE_KEY = 'todoProjects';
-
-export function saveProject(project) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(project));
-}
-
-export function loadProject() {
+export function loadProjects() {
   const saved = localStorage.getItem(STORAGE_KEY);
-  if (saved === null) return null;
-
-  const data = JSON.parse(saved);
-  const project = createProject(data.name);
-  data.todos.forEach((todoData) => {
-    project.todos.push(createTodo(todoData));
-  });
-  return project;
+  if (saved === null) {
+    projects = [{ name: 'To Do Project', todos: [] }];
+    save();
+  } else {
+    projects = JSON.parse(saved).map((project) => ({
+      name: project.name,
+      todos: project.todos.map((todo) => createTodo(todo)),
+    }));
+  }
+  return projects;
 }
 
-export function deleteTodo(project, index) {
-  project.todos.splice(index, 1);
-  saveProject(project);
+export function addProject(name) {
+  projects.push({ name, todos: [] });
+  save();
 }
 
-export function updateTodo(project, index, changes) {
-  Object.assign(project.todos[index], changes);
-  saveProject(project);
+export function addTodo(projectIndex, todoData) {
+  projects[projectIndex].todos.push(createTodo(todoData));
+  save();
 }
 
+export function deleteTodo(projectIndex, todoIndex) {
+  projects[projectIndex].todos.splice(todoIndex, 1);
+  save();
+}
+
+export function updateTodo(projectIndex, todoIndex, changes) {
+  Object.assign(projects[projectIndex].todos[todoIndex], changes);
+  save();
+}
+
+export function moveTodo(fromIndex, todoIndex, toIndex) {
+  const [todo] = projects[fromIndex].todos.splice(todoIndex, 1);
+  projects[toIndex].todos.push(todo);
+  save();
+}
