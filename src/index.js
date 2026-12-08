@@ -15,6 +15,29 @@ const projects = loadProjects();
 let currentIndex = 0;
 let editingIndex = null;
 
+setupTheme();
+
+function setupTheme() {
+  const toggle = document.createElement('button');
+  toggle.className = 'theme-toggle';
+  document.body.appendChild(toggle);
+
+  function applyTheme(theme) {
+    document.documentElement.dataset.theme = theme;
+    toggle.textContent = theme === 'dark' ? 'Light mode' : 'Dark mode';
+  }
+
+  const saved = localStorage.getItem('theme');
+  const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+  applyTheme(saved || (prefersDark ? 'dark' : 'light'));
+
+  toggle.addEventListener('click', () => {
+    const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    localStorage.setItem('theme', next);
+    applyTheme(next);
+  });
+}
+
 function render() {
   renderProject(projects, currentIndex, editingIndex, {
     onSelectProject: handleSelectProject,
