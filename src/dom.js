@@ -1,3 +1,4 @@
+import { format, parseISO } from 'date-fns';
 const openTodos = new Set();
 
 function createInput(type, placeholder, value = '') {
@@ -164,7 +165,8 @@ export function renderProject(projects, currentIndex, editingIndex, handlers) {
     doneBox.addEventListener('change', () => handlers.onToggleTodo(index));
 
     const label = document.createElement('span');
-    label.textContent = `${todo.title} (due ${todo.dueDate}, ${todo.priority}) `;
+    const dueText = todo.dueDate ? format(parseISO(todo.dueDate), 'PPP') : 'no date';
+    label.textContent = `${todo.title} (due ${dueText}, ${todo.priority}) `;
 
     const editButton = document.createElement('button');
     editButton.textContent = 'Edit';
